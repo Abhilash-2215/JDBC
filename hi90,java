@@ -1,0 +1,419 @@
+import java.sql.*;
+import java.util.*;
+
+class Student {
+
+    private int studentId;
+    private String studentName;
+    private String department;
+    private int age;
+
+    Student(int studentId, String studentName, String department, int age) {
+        this.studentId = studentId;
+        this.studentName = studentName;
+        this.department = department;
+        this.age = age;
+    }
+
+    public int getStudentId() {
+        return studentId;
+    }
+
+    public String getStudentName() {
+        return studentName;
+    }
+
+    public String getDepartment() {
+        return department;
+    }
+
+    public int getAge() {
+        return age;
+    }
+
+    void display() {
+        System.out.println(studentId + "\t" + studentName + "\t" + department + "\t" + age);
+    }
+}
+
+class StudentMarks {
+
+    private int markId;
+    private int studentId;
+    private String subject;
+    private int marks;
+
+    StudentMarks(int markId, int studentId, String subject, int marks) {
+        this.markId = markId;
+        this.studentId = studentId;
+        this.subject = subject;
+        this.marks = marks;
+    }
+
+    public int getMarkId() {
+        return markId;
+    }
+
+    public int getStudentId() {
+        return studentId;
+    }
+
+    public String getSubject() {
+        return subject;
+    }
+
+    public int getMarks() {
+        return marks;
+    }
+
+    public void setMarks(int marks) {
+        this.marks = marks;
+    }
+
+    void display() {
+        System.out.println(markId + "\t" + studentId + "\t" + subject + "\t" + marks);
+    }
+}
+
+public class StudentAcademicManagement {
+
+    static Scanner sc = new Scanner(System.in);
+
+    static ArrayList<Student> students = new ArrayList<>();
+    static ArrayList<StudentMarks> studentMarks = new ArrayList<>();
+
+    static HashSet<String> departments = new HashSet<>();
+    static HashMap<Integer, String> studentMap = new HashMap<>();
+    static TreeSet<Integer> uniqueMarks = new TreeSet<>();
+
+    static Connection con;
+
+    public static void main(String[] args) throws Exception {
+
+        con = DriverManager.getConnection(
+            "jdbc:mysql://localhost:3030/college",
+            "root",
+            "123457689121@Abhi-"
+        );
+
+        retrieveStudents();
+        retrieveMarks();
+
+        int choice;
+
+        do {
+            System.out.println("\n===== STUDENT ACADEMIC MANAGEMENT =====");
+            System.out.println("1. Display All Students");
+            System.out.println("2. Search Student");
+            System.out.println("3. Display Unique Departments");
+            System.out.println("4. Display Unique Marks");
+            System.out.println("5. Calculate Average Marks");
+            System.out.println("6. Display Students Above 80");
+            System.out.println("7. Update Student Marks");
+            System.out.println("8. Delete Student");
+            System.out.println("9. Generate Academic Report");
+            System.out.println("10. Exit");
+
+            System.out.print("Enter your choice: ");
+            choice = sc.nextInt();
+
+            switch (choice) {
+
+                case 1:
+                    displayAllStudents();
+                    break;
+
+                case 2:
+                    searchStudent();
+                    break;
+
+                case 3:
+                    displayDepartments();
+                    break;
+
+                case 4:
+                    displayUniqueMarks();
+                    break;
+
+                case 5:
+                    calculateAverageMarks();
+                    break;
+
+                case 6:
+                    displayStudentsAbove80();
+                    break;
+
+                case 7:
+                    updateMarks();
+                    break;
+
+                case 8:
+                    deleteStudent();
+                    break;
+
+                case 9:
+                    generateReport();
+                    break;
+
+                case 10:
+                    System.out.println("Exiting program...");
+                    break;
+
+                default:
+                    System.out.println("Invalid choice!");
+            }
+
+        } while (choice != 10);
+
+        con.close();
+        sc.close();
+    }
+
+    static void retrieveStudents() throws SQLException {
+
+        String query = "SELECT * FROM students";
+
+        Statement st = con.createStatement();
+        ResultSet rs = st.executeQuery(query);
+
+        while (rs.next()) {
+
+            Student s = new Student(
+                rs.getInt("student_id"),
+                rs.getString("student_name"),
+                rs.getString("department"),
+                rs.getInt("age")
+            );
+
+            students.add(s);
+            departments.add(s.getDepartment());
+            studentMap.put(s.getStudentId(), s.getStudentName());
+        }
+
+        rs.close();
+        st.close();
+
+        System.out.println("Students retrieved successfully!");
+    }
+
+    static void retrieveMarks() throws SQLException {
+
+        String query = "SELECT * FROM marks";
+
+        Statement st = con.createStatement();
+        ResultSet rs = st.executeQuery(query);
+
+        while (rs.next()) {
+
+            StudentMarks sm = new StudentMarks(
+                rs.getInt("mark_id"),
+                rs.getInt("student_id"),
+                rs.getString("subject"),
+                rs.getInt("marks")
+            );
+
+            studentMarks.add(sm);
+            uniqueMarks.add(sm.getMarks());
+        }
+
+        rs.close();
+        st.close();
+
+        System.out.println("Marks retrieved successfully!");
+    }
+
+    static void displayAllStudents() {
+
+        System.out.println("\nStudent ID\tName\tDepartment\tAge");
+
+        for (Student s : students) {
+            s.display();
+        }
+    }
+
+    static void searchStudent() {
+
+        System.out.print("Enter student ID: ");
+        int id = sc.nextInt();
+
+        if (studentMap.containsKey(id)) {
+            System.out.println("Student Name: " + studentMap.get(id));
+        } else {
+            System.out.println("Student not found!");
+        }
+    }
+
+    static void displayDepartments() {
+
+        System.out.println("\nUnique Departments:");
+
+        for (String department : departments) {
+            System.out.println(department);
+        }
+    }
+
+    static void displayUniqueMarks() {
+
+        System.out.println("\nUnique Marks in Ascending Order:");
+
+        for (int marks : uniqueMarks) {
+            System.out.println(marks);
+        }
+    }
+
+    static void calculateAverageMarks() {
+
+        if (studentMarks.isEmpty()) {
+            System.out.println("No marks available!");
+            return;
+        }
+
+        int total = 0;
+
+        for (StudentMarks sm : studentMarks) {
+            total += sm.getMarks();
+        }
+
+        double average = (double) total / studentMarks.size();
+
+        System.out.println("Average Marks: " + average);
+    }
+
+    static void displayStudentsAbove80() {
+
+        System.out.println("\nStudents Scoring Above 80:");
+
+        for (StudentMarks sm : studentMarks) {
+
+            if (sm.getMarks() > 80) {
+
+                String name = studentMap.get(sm.getStudentId());
+
+                System.out.println(
+                    name + "\t" + sm.getSubject() + "\t" + sm.getMarks()
+                );
+            }
+        }
+    }
+
+    static void updateMarks() throws SQLException {
+
+        System.out.print("Enter mark ID: ");
+        int markId = sc.nextInt();
+
+        System.out.print("Enter new marks: ");
+        int marks = sc.nextInt();
+
+        String query = "UPDATE marks SET marks = ? WHERE mark_id = ?";
+
+        PreparedStatement ps = con.prepareStatement(query);
+
+        ps.setInt(1, marks);
+        ps.setInt(2, markId);
+
+        int rows = ps.executeUpdate();
+
+        if (rows > 0) {
+
+            for (StudentMarks sm : studentMarks) {
+
+                if (sm.getMarkId() == markId) {
+                    sm.setMarks(marks);
+                }
+            }
+
+            uniqueMarks.clear();
+
+            for (StudentMarks sm : studentMarks) {
+                uniqueMarks.add(sm.getMarks());
+            }
+
+            System.out.println("Marks updated successfully!");
+        } else {
+            System.out.println("Marks update failed!");
+        }
+
+        ps.close();
+    }
+
+    static void deleteStudent() throws SQLException {
+
+        System.out.print("Enter student ID to delete: ");
+        int id = sc.nextInt();
+
+        String query1 = "DELETE FROM marks WHERE student_id = ?";
+        String query2 = "DELETE FROM students WHERE student_id = ?";
+
+        PreparedStatement ps1 = con.prepareStatement(query1);
+        ps1.setInt(1, id);
+        ps1.executeUpdate();
+
+        PreparedStatement ps2 = con.prepareStatement(query2);
+        ps2.setInt(1, id);
+
+        int rows = ps2.executeUpdate();
+
+        if (rows > 0) {
+
+            students.removeIf(s -> s.getStudentId() == id);
+            studentMap.remove(id);
+
+            studentMarks.removeIf(sm -> sm.getStudentId() == id);
+
+            departments.clear();
+
+            for (Student s : students) {
+                departments.add(s.getDepartment());
+            }
+
+            uniqueMarks.clear();
+
+            for (StudentMarks sm : studentMarks) {
+                uniqueMarks.add(sm.getMarks());
+            }
+
+            System.out.println("Student deleted successfully!");
+        } else {
+            System.out.println("Student not found!");
+        }
+
+        ps1.close();
+        ps2.close();
+    }
+
+    static void generateReport() {
+
+        System.out.println("\n===== STUDENT ACADEMIC REPORT =====");
+
+        for (Student s : students) {
+
+            System.out.println("\nStudent ID: " + s.getStudentId());
+            System.out.println("Student Name: " + s.getStudentName());
+            System.out.println("Department: " + s.getDepartment());
+            System.out.println("Age: " + s.getAge());
+
+            int total = 0;
+            int count = 0;
+
+            System.out.println("\nSubject\tMarks");
+
+            for (StudentMarks sm : studentMarks) {
+
+                if (sm.getStudentId() == s.getStudentId()) {
+
+                    System.out.println(sm.getSubject() + "\t" + sm.getMarks());
+
+                    total += sm.getMarks();
+                    count++;
+                }
+            }
+
+            if (count > 0) {
+                System.out.println("Total Marks: " + total);
+                System.out.println("Average Marks: " + (double) total / count);
+            } else {
+                System.out.println("No marks available!");
+            }
+        }
+    }
+}
